@@ -1,0 +1,232 @@
+openapi: 3.0.0
+info:
+  title: Scalable REST API
+  description: |
+    A robust, scalable REST API for user authentication, role-based access, and task management. Built with Node.js, Express, Sequelize (MySQL), JWT, and Docker. Designed for security, modularity, and easy integration.
+    
+    ## Features
+    - User registration & login
+    - JWT authentication & refresh tokens
+    - Role-based access (user/admin)
+    - CRUD for tasks
+    - Input validation & error handling
+    - API versioning
+    - Docker & Redis support
+    - Swagger & Postman docs
+  version: 1.0.0
+servers:
+  - url: http://localhost:4000
+paths:
+  /api/v1/auth/register:
+    post:
+      summary: Register a new user
+      description: |
+        Creates a new user account. Requires name, email, and password. Password is hashed before storage.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Register'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  user: { type: object }
+
+  /api/v1/auth/login:
+    post:
+      summary: User login
+      description: |
+        Authenticates a user and returns a JWT access token and refresh token. Use these tokens for protected endpoints.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string }
+                  refresh: { type: string }
+                  user: { type: object }
+
+  /api/v1/tokens/refresh:
+    post:
+      summary: Refresh JWT access token
+      description: |
+        Exchanges a valid refresh token for a new access token. Keeps the user session alive.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string }
+
+  /api/v1/tokens/revoke:
+    post:
+      summary: Logout (revoke refresh token)
+      description: |
+        Invalidates the refresh token, logging the user out.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token: { type: string }
+      responses:
+        '200': { description: OK }
+
+  /api/v1/tasks:
+    get:
+      summary: List all tasks for the user
+      description: |
+        Returns all tasks owned by the authenticated user. Admins see all tasks.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+    post:
+      summary: Create a new task
+      description: |
+        Creates a new task for the authenticated user. Title is required.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskInput'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+
+  /api/v1/tasks/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      summary: Get a single task
+      description: |
+        Returns a specific task by ID. Only the owner or an admin can access.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+    patch:
+      summary: Update a task
+      description: |
+        Updates the specified task. Only the owner or an admin can update.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskInput'
+      responses:
+        '200':
+          description: Updated
+    delete:
+      summary: Delete a task (admin only)
+      description: |
+        Deletes the specified task. Only admins can delete tasks.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Deleted
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Register:
+      type: object
+      required: [name, email, password]
+      properties:
+        name:
+          type: string
+          example: Alice
+        email:
+          type: string
+          example: alice@example.com
+        password:
+          type: string
+          example: secret123
+    Login:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          example: alice@example.com
+        password:
+          type: string
+          example: secret123
+    TaskInput:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+          example: "Buy groceries"
+        description:
+          type: string
+          example: "Milk, eggs, bread"
+    Task:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        title:
+          type: string
+          example: "Buy groceries"
+        description:
+          type: string
+          example: "Milk, eggs, bread"
+        completed:
+          type: boolean
+          example: false
+        owner:
+          type: integer
+          example: 2

@@ -1,0 +1,44 @@
+## removed obsolete version key
+volumes:
+  mysql-data:
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      - MYSQL_ROOT_PASSWORD=changeme
+      - MYSQL_DATABASE=scalable_api
+      - MYSQL_USER=apiuser
+      - MYSQL_PASSWORD=apipass
+    ports:
+      - 3306:3306
+    volumes:
+      - mysql-data:/var/lib/mysql
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - 6379:6379
+
+  api:
+    build:
+      context: ./backend
+    environment:
+      - PORT=4000
+      - MYSQL_HOST=mysql
+      - MYSQL_PORT=3306
+      - MYSQL_DATABASE=scalable_api
+      - MYSQL_USER=apiuser
+      - MYSQL_PASSWORD=apipass
+      - JWT_SECRET=change_this_secret
+      - JWT_EXPIRES_IN=7d
+      - REFRESH_TOKEN_EXPIRES_IN=30d
+      - REDIS_URL=redis://redis:6379
+    ports:
+      - 4000:4000
+    depends_on:
+      - mysql
+      - redis
+    volumes:
+      - ./backend:/usr/src/app
